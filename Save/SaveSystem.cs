@@ -163,6 +163,7 @@ public static class SaveSystem
     {
         SaveData old = Data;
         SaveData fresh = SaveData.CreateDefault();
+        fresh.masterVol = old.masterVol;
         fresh.musicVol = old.musicVol;
         fresh.sfxVol = old.sfxVol;
         data = fresh;
@@ -171,12 +172,17 @@ public static class SaveSystem
 
     // ------------------------------------------------------------ настройки
 
-    public static void SetVolumes(float music, float sfx)
+    /// <summary>
+    /// Громкость 0..1 (в микшер уходит как Log10(v) * 20 дБ). save = false: только применить (пока двигают ползунок),
+    /// запись на диск - отдельным вызовом Save(), когда палец отпущен.
+    /// </summary>
+    public static void SetVolumes(float master, float music, float sfx, bool save = true)
     {
         SaveData d = Data;
+        d.masterVol = Mathf.Clamp01(master);
         d.musicVol = Mathf.Clamp01(music);
         d.sfxVol = Mathf.Clamp01(sfx);
         GameAudio.ApplyVolumes();
-        Save();
+        if (save) Save();
     }
 }

@@ -333,6 +333,7 @@ public class Enemy : MonoBehaviour
                 if (stateT >= windUpTime)
                 {
                     EndTelegraph();
+                    GameAudio.PlayPitched("swing", 0.7f);   // свист удара: замах закончился, вот сейчас бьёт
                     HitInFront();          // удар идёт В ТУ СТОРОНУ, КУДА СМОТРИТ враг
                     GoP(PState.Strike);
                 }
@@ -620,7 +621,7 @@ public class Enemy : MonoBehaviour
     {
         if (isDead) return;
         health -= damage;
-        GameAudio.Play("thud", 0.7f);
+        GameAudio.PlayVaried("hit", 3, 0.8f);   // три варианта удара + случайная высота
         flashT = 0.12f;
         if (health <= 0)
         {
@@ -642,6 +643,7 @@ public class Enemy : MonoBehaviour
     void Die()
     {
         isDead = true;
+        GameAudio.Play("enemy_die", 0.8f);
         EndTelegraph();
         alive.Remove(this);
         Debug.Log("Враг повержен. Осталось врагов: " + alive.Count);

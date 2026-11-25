@@ -36,6 +36,7 @@ public class Boss : MonoBehaviour
     int facing = -1;               // +1 смотрит вправо, -1 влево
     bool enraged, dead, invulnerable;
     float groundY, minX, maxX;
+    float wallL, wallR;   // реальные границы пола арены (за ними огненные шары гаснут)
     float hitT, flashT, cleaveCd;
     Color baseColor = Color.white;
 
@@ -124,6 +125,7 @@ public class Boss : MonoBehaviour
     {
         groundY = transform.position.y;
         minX = -st.fallbackArenaHalfWidth; maxX = st.fallbackArenaHalfWidth;   // запасной вариант, если земля под боссом не найдена
+        wallL = minX - st.arenaMargin; wallR = maxX + st.arenaMargin;
         Vector2 origin = new Vector2(transform.position.x, transform.position.y + 6f);
         RaycastHit2D[] hits = Physics2D.RaycastAll(origin, Vector2.down, 40f);
         foreach (RaycastHit2D h in hits)
@@ -135,6 +137,8 @@ public class Boss : MonoBehaviour
             Bounds b = h.collider.bounds;
             minX = b.min.x + st.arenaMargin;
             maxX = b.max.x - st.arenaMargin;
+            wallL = b.min.x;
+            wallR = b.max.x;
             break;
         }
     }
@@ -298,6 +302,7 @@ public class Boss : MonoBehaviour
         FacePlayer();
         int dir = facing;                 // фиксируем направление на время удара
         telegraphOn = true;
+        GameAudio.Play("warn", 0.8f);     // слышимое предупреждение: замах начался
 
         for (int i = 0; i <= 8; i++)       // замах
         {
@@ -346,6 +351,7 @@ public class Boss : MonoBehaviour
     IEnumerator Fan()
     {
         FacePlayer();
+        GameAudio.Play("warn", 0.7f);     // слышимое предупреждение за ~0,6 с до выстрела
         for (int i = 0; i <= 9; i++)
         {
             ShowFrame(cleave, i);
@@ -372,7 +378,7 @@ public class Boss : MonoBehaviour
         for (int i = 0; i < n; i++)
         {
             float a = baseAngle + (n == 1 ? 0f : ((float)i / (n - 1) - 0.5f) * 2f * spread);
-            BossFireball.Spawn(mouth, new Vector2(Mathf.Cos(a), Mathf.Sin(a)), speed, st.fanDamage, st.fanProjectileLife);
+            BossFireball.Spawn(mouth, new Vector2(Mathf.Cos(a), Mathf.Sin(a)), speed, st.fanDamage, st.fanProjectileLife, groundY + 0.15f, wallL, wallR);
         }
     }
 
@@ -501,7 +507,7 @@ public class Boss : MonoBehaviour
         if (dead || invulnerable) return;
         health -= damage;
         flashT = 0.12f;
-        GameAudio.Play("thud", 0.9f);
+        GameAudio.PlayVaried("hit", 3, 0.9f);   // три варианта удара + случайная высота: не «пулемёт» одного звука
         UpdateBar();
 
         if (health <= 0)

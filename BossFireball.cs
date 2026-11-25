@@ -12,8 +12,17 @@ public class BossFireball : MonoBehaviour
     int damage;      // сколько сердец отнимает попадание
     bool spin;
 
-    /// <summary>Огненный шар босса. damage и life приходят из BossStats.</summary>
-    public static BossFireball Spawn(Vector2 pos, Vector2 direction, float speed, int damage, float life)
+    // Только для огненных шаров босса: шар НЕ цепляется за парящие уступы и столбы
+    // (раньше он исчезал в первый же кадр, если босс стоял рядом с уступом), а гаснет
+    // у пола и у боковых границ арены.
+    bool arenaBounded;
+    float floorY, leftX, rightX;
+
+    /// <summary>
+    /// Огненный шар босса. damage и life приходят из BossStats.
+    /// floorY — высота пола арены, leftX / rightX — её границы: за ними шар гаснет.
+    /// </summary>
+    public static BossFireball Spawn(Vector2 pos, Vector2 direction, float speed, int damage, float life, float floorY, float leftX, float rightX)
     {
         GameObject go = new GameObject("BossFireball");
         go.transform.position = new Vector3(pos.x, pos.y, 0f);
@@ -55,6 +64,10 @@ public class BossFireball : MonoBehaviour
         f.speed = speed;
         f.damage = damage;
         f.life = life;
+        f.arenaBounded = true;
+        f.floorY = floorY;
+        f.leftX = leftX;
+        f.rightX = rightX;
         go.transform.right = new Vector3(f.dir.x, f.dir.y, 0f);
         return f;
     }
@@ -124,7 +137,13 @@ public class BossFireball : MonoBehaviour
         if (spin) transform.Rotate(0f, 0f, 720f * Time.deltaTime);
         transform.position += (Vector3)(dir * speed * Time.deltaTime);
         life -= Time.deltaTime;
-        if (life <= 0f) Destroy(gameObject);
+        if (life <= 0f) { Destroy(gameObject); return; }
+
+        if (arenaBounded)
+        {
+            Vector3 p = transform.position;
+            if (p.y < floorY || p.x < leftX || p.x > rightX) Destroy(gameObject);
+        }
     }
 
     void OnTriggerEnter2D(Collider2D other)
@@ -136,6 +155,10 @@ public class BossFireball : MonoBehaviour
             Destroy(gameObject);
             return;
         }
+
+        // огненный шар босса пролетает сквозь уступы и столбы: его гасят только пол и границы арены (см. Update)
+        if (arenaBounded) return;
+
         // монеты, сердечки и портал снаряд не останавливают
         string ln = LayerMask.LayerToName(other.gameObject.layer);
         if (ln == "Coin" || ln == "Heart" || ln == "Portal") return;

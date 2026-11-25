@@ -95,6 +95,7 @@ public class EnemyCharger : Enemy
                     if (stateT >= windUpTime)
                     {
                         EndTelegraph();
+                        GameAudio.Play("dash", 0.8f);   // начало рывка
                         Go(S.Charge);
                     }
                     break;

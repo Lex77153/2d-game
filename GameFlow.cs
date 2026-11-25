@@ -24,10 +24,10 @@ public static class GameFlow
         IsPaused = false;
         Time.timeScale = 1f;
         TouchInput.Reset();
-        GameAudio.DuckMusic(false);
+        GameAudio.SetPaused(false);
     }
 
-    public static void Click() { GameAudio.Play("click", 0.7f); }
+    public static void Click() { GameAudio.PlayUI("click", 0.7f); }
 
     /// <summary>Новая игра с первого уровня (кнопка «PLAY AGAIN» после победы).</summary>
     public static void Play()
@@ -94,7 +94,7 @@ public static class GameFlow
         IsPaused = paused;
         Time.timeScale = paused ? 0f : 1f;
         TouchInput.Reset();
-        GameAudio.DuckMusic(paused);
+        GameAudio.SetPaused(paused);
         if (PausedChanged != null) PausedChanged(paused);
     }
 

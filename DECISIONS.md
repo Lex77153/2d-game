@@ -22,6 +22,25 @@ Problem 1: the old Enemy.cs hit the player 0.2 s after the attack animation star
 
 2026-11-11 DECISION and AI log was written by Claude
 
+Week 12 (16–22 Nov) — log
+
+2026-11-16 — Centralized data assets in Resources/Data loaded via GameData to avoid modifying scenes, featuring a fallback that creates defaults and logs a warning.
+2026-11-16 — Implemented robust local saving via JsonUtility with atomic file writes and automatic sanitization (Sanitize()) triggered on app pause and focus loss.
+2026-11-16 — Enabled "Live Balance" by having scripts continuously copy stats via SyncStats while moving inspector fields to [HideInInspector] with the asset as the single source of truth.
+2026-11-16 — Established level progression rules where level N+1 unlocks upon beating level $N$, tracking current level score separately from total run score.
+2026-11-17 — Implemented a shared EnemyStats profile for all enemy types with prefab-synced values and common base behavior.
+2026-11-17 — Built a unified LevelRunner that populates scenes dynamically from LevelData, disabling gravity/colliders on collectibles and setting a permanent flag for items.
+2026-11-17 — Replaced traditional sliders with simpler touch-friendly + / – volume buttons governed by GameConfig.volumeStep
+
+2026-11-18 DECISION and AI log was written by GeminiAI
+
+Week 12 — Sound Pass
+
+2026-11-25 The old `GameAudio` multiplied `AudioSource.volume` by a linear slider and had no mixer (50 % linear is only −6 dB, so the slider barely changes what you hear). The agent moved all sound to an AudioMixer (Master / Music / Tracks / SFX / UI) and converted the slider with `Log10 × 20`, minimum 0.0001.
+2026-11-25 Lowpass Simple defaults to 5000 Hz, so the `Normal` snapshot would have sounded muffled. I set `Normal` to 22000 Hz and `Paused` to 800 Hz and 6 dB lower, and set the mixer to Unscaled Time so the pause transition works at `timeScale = 0`.
+2026-11-25 Repeated hits would sound robotic, so I used 3 hit clips (never the same twice) and pitch 0.92–1.08. `AudioSource.pitch` is shared by everything playing on that source, so varied sounds go through a pool of 4 sources. Music was converted MP3 -> OGG because MP3 adds ~50 ms of silence at the loop point.
+2026-11-25 The boss fireball attack never reached me: fireballs died on any solid collider, and the ledges from LevelData sit exactly at shooting height. I changed boss fireballs to fly through ledges and disappear only at the arena floor and edges.
+
 Script map 
 
 Enemy.cs  (base class + type 1 PATROLLER, Fighter sprites)

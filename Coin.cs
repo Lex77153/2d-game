@@ -15,7 +15,7 @@ public class Coin : MonoBehaviour
             }
 
             // Проигрываем звук в точке монетки перед её уничтожением
-            GameAudio.Play(coinSound, "stack-of-coins", 1f);
+            GameAudio.PlayPitched(coinSound, "stack-of-coins", 1f);   // монеты подряд звучат чуть по-разному
 
             Destroy(gameObject);
         }

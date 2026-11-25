@@ -124,7 +124,7 @@ public class EnemyShooter : Enemy
                 if (stateT >= windUpTime)
                 {
                     EndTelegraph();
-                    GameAudio.Play("slicing-sword-strike", 0.45f);
+                    GameAudio.PlayPitched("swing", 0.6f);   // бросок сюрикена
                     BossFireball.SpawnShuriken(m, aimDir, projectileSpeed, hitDamage, projectileLife);
                     Go(S.Fire);
                 }

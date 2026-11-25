@@ -96,6 +96,7 @@ public class SurvivalTimer : MonoBehaviour
         isGameOver = true;
 
         Debug.Log("Время выживания истекло! Открываем портал и останавливаем бомбы.");
+        GameAudio.Play("portal", 0.9f);   // цель уровня выполнена: слышно, что портал открылся
 
         if (countdownText != null)
         {

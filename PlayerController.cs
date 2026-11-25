@@ -30,7 +30,6 @@ public class PlayerController : MonoBehaviour
 
     [Header("Audio Settings")]
     public AudioClip attackSound;
-    private AudioSource audioSource;
 
     [Header("Ground Check")]
     public Transform groundCheck;
@@ -43,6 +42,8 @@ public class PlayerController : MonoBehaviour
     private Vector2 moveInput;   // клавиатура (Input System, Send Messages)
     private Vector2 currentMove; // итоговое движение: экранный стик имеет приоритет над клавиатурой
     private bool isGrounded;
+    private bool wasGrounded;    // для звука приземления
+    private float airTime;       // сколько секунд игрок в воздухе
     private bool isDead = false;
 
     // --- для HUD и других скриптов ---
@@ -78,7 +79,6 @@ public class PlayerController : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         anim = GetComponent<Animator>();
         spriteRenderer = GetComponent<SpriteRenderer>();
-        audioSource = GetComponent<AudioSource>();
 
         currentHealth = maxHealth;
     }
@@ -105,7 +105,7 @@ public class PlayerController : MonoBehaviour
     {
         if (isDead || !isGrounded || Time.timeScale <= 0f) return;
         rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
-        GameAudio.Play("jump", 0.6f);
+        GameAudio.PlayPitched("jump", 0.6f);
     }
 
     void TryAttack()
@@ -151,6 +151,19 @@ public class PlayerController : MonoBehaviour
         anim.SetFloat("Speed", animSpeed);
 
         isGrounded = Physics2D.OverlapCircle(groundCheck.position, 0.2f, groundLayer);
+
+        // звук приземления: только после настоящего полёта (не при появлении на уровне и не на неровности)
+        if (isGrounded)
+        {
+            if (!wasGrounded && airTime > 0.15f && Time.timeSinceLevelLoad > 0.5f) GameAudio.Play("land", 0.6f);
+            airTime = 0f;
+        }
+        else
+        {
+            airTime += Time.deltaTime;
+        }
+        wasGrounded = isGrounded;
+
         anim.SetBool("isJumping", !isGrounded);
         anim.SetFloat("velocityY", rb.linearVelocity.y);
 
@@ -178,7 +191,7 @@ public class PlayerController : MonoBehaviour
         anim.SetTrigger("Attack");
 
         // Звук удара мечом (из инспектора, а если не назначен — из Resources/Audio)
-        GameAudio.Play(attackSound, "slicing-sword-strike", 1f);
+        GameAudio.PlayPitched(attackSound, "slicing-sword-strike", 1f);
 
         if (attackPoint == null) return;
 
@@ -263,7 +276,7 @@ public class PlayerController : MonoBehaviour
         if (isDead) return;
         isDead = true;
         currentHealth = 0;
-        GameAudio.Play("hurt", 1f);
+        GameAudio.Play("lose", 0.9f);   // событие LOSE: нисходящая мелодия (удар "hurt" уже прозвучал в TakeDamage)
         anim.SetTrigger("Die");
         rb.linearVelocity = new Vector2(0, rb.linearVelocity.y);
         if (SurvivalTimer.instance != null)

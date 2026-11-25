@@ -1,11 +1,12 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using TMPro;
 
 /// <summary>
 /// Экраны главного меню, которые строятся кодом поверх запечённого интерфейса:
 ///  * выбор уровня (замки и рекорды берутся из save.json);
-///  * настройки: громкость музыки и звука (сохраняется сразу при изменении) и сброс прогресса с подтверждением;
+///  * настройки: ползунки громкости Master / Music / SFX (в микшер уходит сразу, в save.json пишется, когда палец отпущен) и сброс прогресса с подтверждением;
 ///  * короткое сообщение, если файл сохранения был повреждён.
 /// Размеры — в единицах Canvas 1920x1080, все кнопки не меньше 120x120, всё лежит внутри SafeArea.
 /// </summary>
@@ -17,8 +18,12 @@ public static class MenuScreens
     static GameObject levelSelectRoot;
     static GameObject settingsRoot;
     static GameObject confirmRoot;
+    static TextMeshProUGUI masterValue;
     static TextMeshProUGUI musicValue;
     static TextMeshProUGUI sfxValue;
+
+    // какой ползунок громкости меняет ряд настроек
+    const int VolMaster = 0, VolMusic = 1, VolSfx = 2;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics()
@@ -26,6 +31,7 @@ public static class MenuScreens
         levelSelectRoot = null;
         settingsRoot = null;
         confirmRoot = null;
+        masterValue = null;
         musicValue = null;
         sfxValue = null;
     }
@@ -164,47 +170,119 @@ public static class MenuScreens
         settingsRoot = rootGo;
 
         RectTransform window = CreateWindow(safe, new Vector2(1100f, 940f));
-        Label(window, "Title", "SETTINGS", 104f, UIKit.Gold, new Vector2(0f, 350f), new Vector2(900f, 130f), TextAlignmentOptions.Center);
+        Label(window, "Title", "SETTINGS", 104f, UIKit.Gold, new Vector2(0f, 372f), new Vector2(900f, 120f), TextAlignmentOptions.Center);
 
-        BuildVolumeRow(window, "MUSIC", 160f, true);
-        BuildVolumeRow(window, "SOUND", -20f, false);
+        BuildVolumeRow(window, "MASTER", 235f, VolMaster);
+        BuildVolumeRow(window, "MUSIC", 80f, VolMusic);
+        BuildVolumeRow(window, "SOUND", -75f, VolSfx);
 
-        MakeButton(window, "ResetButton", "RESET PROGRESS", "btn_dark", "btn_dark_down", true, new Vector2(0f, -190f), new Vector2(760f, 150f), 64f, ShowConfirmReset);
-        MakeButton(window, "BackButton", "BACK", "btn_orange", "btn_orange_down", true, new Vector2(0f, -370f), new Vector2(520f, 130f), 72f, CloseSettings);
+        MakeButton(window, "ResetButton", "RESET PROGRESS", "btn_dark", "btn_dark_down", true, new Vector2(0f, -225f), new Vector2(760f, 140f), 64f, ShowConfirmReset);
+        MakeButton(window, "BackButton", "BACK", "btn_orange", "btn_orange_down", true, new Vector2(0f, -380f), new Vector2(520f, 120f), 72f, CloseSettings);
     }
 
-    static void BuildVolumeRow(RectTransform window, string title, float y, bool music)
+    static void BuildVolumeRow(RectTransform window, string title, float y, int which)
     {
-        Label(window, title + "Label", title, 64f, UIKit.Cream, new Vector2(-340f, y), new Vector2(320f, 100f), TextAlignmentOptions.Left);
-        TextMeshProUGUI value = Label(window, title + "Value", "", 64f, UIKit.Gold, new Vector2(100f, y), new Vector2(200f, 100f), TextAlignmentOptions.Center);
-        MakeButton(window, title + "Minus", "-", "round_dark", "round_dark_down", false, new Vector2(-90f, y), new Vector2(130f, 130f), 90f, () => ChangeVolume(music, -1));
-        MakeButton(window, title + "Plus", "+", "round_dark", "round_dark_down", false, new Vector2(290f, y), new Vector2(130f, 130f), 90f, () => ChangeVolume(music, 1));
-        if (music) musicValue = value; else sfxValue = value;
+        Label(window, title + "Label", title, 56f, UIKit.Cream, new Vector2(-370f, y), new Vector2(300f, 100f), TextAlignmentOptions.Left);
+        TextMeshProUGUI value = Label(window, title + "Value", "", 56f, UIKit.Gold, new Vector2(400f, y), new Vector2(200f, 100f), TextAlignmentOptions.Center);
+        if (which == VolMaster) masterValue = value;
+        else if (which == VolMusic) musicValue = value;
+        else sfxValue = value;
+
+        SaveData d = SaveSystem.Data;
+        float start = which == VolMaster ? d.masterVol : (which == VolMusic ? d.musicVol : d.sfxVol);
+        MakeSlider(window, title + "Slider", new Vector2(40f, y), new Vector2(440f, 90f), start,
+            v => OnVolumeChanged(which, v),
+            () => OnVolumeReleased(which));
         RefreshVolumeTexts();
     }
 
-    static void ChangeVolume(bool music, int direction)
+    /// <summary>
+    /// Ползунок, собранный кодом (спрайтов не нужно): дорожка, заполнение и круглый бегунок 60x60,
+    /// за который удобно взяться пальцем. Диапазон 0.0001 ... 1: Log10(0) не существует, поэтому ноль заменён
+    /// на 0.0001 (это -80 дБ, тишина). onChanged вызывается при каждом движении, onReleased - когда палец отпущен.
+    /// </summary>
+    static Slider MakeSlider(Transform parent, string name, Vector2 pos, Vector2 size, float value, UnityEngine.Events.UnityAction<float> onChanged, System.Action onReleased)
+    {
+        const float trackH = 30f;
+        const float handle = 60f;
+
+        RectTransform root = UIKit.NewRect(name, parent);
+        UIKit.Place(root, C, C, pos, size);
+        // невидимая подложка на всю область: нажатие чуть выше или ниже дорожки тоже ловится
+        UIKit.AddImage(root, UIKit.Spr("white"), new Color(1f, 1f, 1f, 0f), false, true);
+
+        RectTransform bg = UIKit.NewRect("Background", root);
+        UIKit.Place(bg, C, C, Vector2.zero, new Vector2(size.x, trackH));
+        UIKit.AddImage(bg, UIKit.Spr("white"), new Color(0.09f, 0.04f, 0.16f, 1f), false, true);
+
+        RectTransform fillArea = UIKit.NewRect("Fill Area", root);
+        UIKit.Place(fillArea, C, C, Vector2.zero, new Vector2(size.x - handle, trackH));
+        RectTransform fill = UIKit.NewRect("Fill", fillArea);
+        fill.sizeDelta = new Vector2(handle * 0.5f, 0f);   // ширину по значению выставляет сам Slider
+        UIKit.AddImage(fill, UIKit.Spr("white"), UIKit.Orange, false, false);
+
+        RectTransform handleArea = UIKit.NewRect("Handle Slide Area", root);
+        UIKit.Place(handleArea, C, C, Vector2.zero, new Vector2(size.x - handle, handle));
+        RectTransform knob = UIKit.NewRect("Handle", handleArea);
+        knob.sizeDelta = new Vector2(handle, 0f);          // высоту (60) даёт Handle Slide Area
+        Image knobImg = UIKit.AddImage(knob, SpriteLib.Circle(), UIKit.Gold, false, true);
+
+        Slider slider = root.gameObject.AddComponent<Slider>();
+        slider.transition = Selectable.Transition.None;
+        Navigation nav = new Navigation();
+        nav.mode = Navigation.Mode.None;
+        slider.navigation = nav;
+        slider.fillRect = fill;
+        slider.handleRect = knob;
+        slider.targetGraphic = knobImg;
+        slider.direction = Slider.Direction.LeftToRight;
+        slider.minValue = 0.0001f;
+        slider.maxValue = 1f;
+        slider.wholeNumbers = false;
+        slider.SetValueWithoutNotify(value);
+        slider.onValueChanged.AddListener(onChanged);
+
+        EventTrigger trigger = root.gameObject.AddComponent<EventTrigger>();
+        EventTrigger.Entry up = new EventTrigger.Entry();
+        up.eventID = EventTriggerType.PointerUp;
+        up.callback.AddListener(data => { if (onReleased != null) onReleased(); });
+        trigger.triggers.Add(up);
+        return slider;
+    }
+
+    static void OnVolumeChanged(int which, float v)
     {
         SaveData d = SaveSystem.Data;
-        float step = GameData.Config.volumeStep;
+        float ma = d.masterVol;
         float m = d.musicVol;
         float s = d.sfxVol;
-        if (music) m = Mathf.Clamp01(Mathf.Round((m + direction * step) * 100f) / 100f);
-        else s = Mathf.Clamp01(Mathf.Round((s + direction * step) * 100f) / 100f);
+        if (which == VolMaster) ma = v;
+        else if (which == VolMusic) m = v;
+        else s = v;
 
-        SaveSystem.SetVolumes(m, s);   // применяет громкость и СРАЗУ записывает save.json
+        SaveSystem.SetVolumes(ma, m, s, false);   // в микшер сразу (слышно при движении), на диск - когда палец отпущен
         RefreshVolumeTexts();
+    }
+
+    static void OnVolumeReleased(int which)
+    {
+        SaveSystem.Save();   // громкость записана в save.json и переживёт перезапуск
+
+        // на слух: какой громкости теперь эффекты (музыку и так слышно)
+        if (which != VolMusic) GameAudio.Play("jump", 0.6f);
     }
 
     static void RefreshVolumeTexts()
     {
         SaveData d = SaveSystem.Data;
+        if (masterValue != null) masterValue.text = Mathf.RoundToInt(d.masterVol * 100f) + "%";
         if (musicValue != null) musicValue.text = Mathf.RoundToInt(d.musicVol * 100f) + "%";
         if (sfxValue != null) sfxValue.text = Mathf.RoundToInt(d.sfxVol * 100f) + "%";
     }
 
     static void CloseSettings()
     {
+        SaveSystem.Save();   // на всякий случай: громкость уже на диске
         Close(ref confirmRoot);
         Close(ref settingsRoot);
     }

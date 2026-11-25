@@ -24,6 +24,7 @@ public class SaveData
     public int bestScore;
     public List<int> unlocked = new List<int>();
     public List<LevelRecord> records = new List<LevelRecord>();
+    public float masterVol = 1f;   // ползунки громкости 0..1 (в микшер уходят как Log10(v) * 20 дБ)
     public float musicVol = 0.8f;
     public float sfxVol = 1f;
 
@@ -31,6 +32,7 @@ public class SaveData
     public static SaveData CreateDefault()
     {
         SaveData d = new SaveData();
+        d.masterVol = GameData.Config.defaultMasterVolume;
         d.musicVol = GameData.Config.defaultMusicVolume;
         d.sfxVol = GameData.Config.defaultSfxVolume;
         d.unlocked.Add(1);
@@ -54,11 +56,13 @@ public class SaveData
 
         if (bestScore < 0) { bestScore = 0; changed = true; }
 
+        if (float.IsNaN(masterVol) || float.IsInfinity(masterVol)) { masterVol = GameData.Config.defaultMasterVolume; changed = true; }
         if (float.IsNaN(musicVol) || float.IsInfinity(musicVol)) { musicVol = GameData.Config.defaultMusicVolume; changed = true; }
         if (float.IsNaN(sfxVol) || float.IsInfinity(sfxVol)) { sfxVol = GameData.Config.defaultSfxVolume; changed = true; }
+        float ma = Mathf.Clamp01(masterVol);
         float m = Mathf.Clamp01(musicVol);
         float s = Mathf.Clamp01(sfxVol);
-        if (m != musicVol || s != sfxVol) { musicVol = m; sfxVol = s; changed = true; }
+        if (ma != masterVol || m != musicVol || s != sfxVol) { masterVol = ma; musicVol = m; sfxVol = s; changed = true; }
 
         if (unlocked == null) { unlocked = new List<int>(); changed = true; }
         int max = GameData.MaxLevelNumber;
