@@ -319,6 +319,7 @@ public class Boss : MonoBehaviour
             if (i == 9)
             {
                 GameAudio.Play("thud", 0.9f);
+                CameraShake.Add(0.35f);        // Juice: мощный удар - ощутимый толчок камеры
                 DoCleaveHit(dir);
             }
             yield return new WaitForSeconds(st.cleaveStrikeFrameTime);
@@ -450,6 +451,8 @@ public class Boss : MonoBehaviour
         GameObject boom = new GameObject("RainBoom");
         boom.transform.position = new Vector3(x, groundY + 0.6f, 0f);
         boom.transform.localScale = new Vector3(2.2f, 2.2f, 1f);
+        Fx.Explosion(boom.transform.position);   // Juice: искры, дым и ударная волна
+        CameraShake.Add(0.25f);
         SpriteRenderer bsr = boom.AddComponent<SpriteRenderer>();
         bsr.sprite = SpriteLib.Whole("FX/explosion");
         bsr.sortingOrder = 6;
@@ -510,6 +513,14 @@ public class Boss : MonoBehaviour
         GameAudio.PlayVaried("hit", 3, 0.9f);   // три варианта удара + случайная высота: не «пулемёт» одного звука
         UpdateBar();
 
+        // Juice: искры и росчерк удара, вспышка шейдера, тряска и короткий hit stop
+        Vector3 hitPos = body != null ? (Vector3)body.bounds.center : transform.position + Vector3.up * 1.2f;
+        float hitDir = (player != null && player.position.x > transform.position.x) ? -1f : 1f;   // удар летит от игрока к боссу
+        Fx.Hit(hitPos, hitDir);
+        HitFlash.Play(sr, 0.12f);
+        CameraShake.Add(0.2f);
+        if (health > 0) HitStop.Do(0.05f);
+
         if (health <= 0)
         {
             dead = true;
@@ -536,6 +547,11 @@ public class Boss : MonoBehaviour
         GameAudio.Play("roar", 1f);
         sr.color = Color.white;
 
+        // Juice: цепочка взрывов по телу, сильная тряска и заметный hit stop
+        Fx.BossDeath(transform.position + Vector3.up * 1.4f);
+        CameraShake.Add(0.6f);
+        HitStop.Do(0.12f);
+
         manual = true;
         for (int i = 0; i < death.Length; i++)
         {
@@ -548,6 +564,8 @@ public class Boss : MonoBehaviour
         LevelRunner.CompleteCurrent();   // бонус за время, рекорд и запись save.json
         GameAudio.StopMusic();
         GameAudio.Play("win", 1f);
+        Camera cam = Camera.main;
+        Fx.Win(cam != null ? cam.transform.position + Vector3.up * 1.6f : transform.position + Vector3.up * 3f);   // Juice: конфетти победы
         WinScreen.Show();
     }
 

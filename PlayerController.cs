@@ -77,6 +77,8 @@ public class PlayerController : MonoBehaviour
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
+        // Физика считает 50 раз в секунду, а экран рисует 60: без интерполяции персонаж двигается "ступеньками" (рваное движение)
+        rb.interpolation = RigidbodyInterpolation2D.Interpolate;
         anim = GetComponent<Animator>();
         spriteRenderer = GetComponent<SpriteRenderer>();
 
@@ -106,6 +108,7 @@ public class PlayerController : MonoBehaviour
         if (isDead || !isGrounded || Time.timeScale <= 0f) return;
         rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
         GameAudio.PlayPitched("jump", 0.6f);
+        Fx.Dust(groundCheck.position, false);      // Juice: маленькая пыль из-под ног
     }
 
     void TryAttack()
@@ -155,7 +158,11 @@ public class PlayerController : MonoBehaviour
         // звук приземления: только после настоящего полёта (не при появлении на уровне и не на неровности)
         if (isGrounded)
         {
-            if (!wasGrounded && airTime > 0.15f && Time.timeSinceLevelLoad > 0.5f) GameAudio.Play("land", 0.6f);
+            if (!wasGrounded && airTime > 0.15f && Time.timeSinceLevelLoad > 0.5f)
+            {
+                GameAudio.Play("land", 0.6f);
+                Fx.Dust(groundCheck.position, true);   // Juice: облачко пыли при приземлении
+            }
             airTime = 0f;
         }
         else
@@ -228,6 +235,12 @@ public class PlayerController : MonoBehaviour
         anim.SetTrigger("Hurt");
         GameAudio.Play("hurt", 0.9f);
 
+        // Juice: красные искры, красная вспышка шейдера, сильная тряска и короткий hit stop
+        Fx.Hurt(spriteRenderer != null ? spriteRenderer.bounds.center : transform.position);
+        HitFlash.Play(spriteRenderer, 0.15f, new Color(1f, 0.3f, 0.25f));
+        CameraShake.Add(0.5f);
+        HitStop.Do(0.07f);
+
         if (currentHealth <= 0)
         {
             Die();
@@ -277,6 +290,7 @@ public class PlayerController : MonoBehaviour
         isDead = true;
         currentHealth = 0;
         GameAudio.Play("lose", 0.9f);   // событие LOSE: нисходящая мелодия (удар "hurt" уже прозвучал в TakeDamage)
+        CameraShake.Add(0.4f);          // Juice: толчок камеры при гибели
         anim.SetTrigger("Die");
         rb.linearVelocity = new Vector2(0, rb.linearVelocity.y);
         if (SurvivalTimer.instance != null)

@@ -97,6 +97,8 @@ public class SurvivalTimer : MonoBehaviour
 
         Debug.Log("Время выживания истекло! Открываем портал и останавливаем бомбы.");
         GameAudio.Play("portal", 0.9f);   // цель уровня выполнена: слышно, что портал открылся
+        GameObject portalForFx = GameObject.FindWithTag("Portal");
+        if (portalForFx != null) Fx.Portal(portalForFx.transform.position);   // Juice: кольцо и искры над порталом
 
         if (countdownText != null)
         {

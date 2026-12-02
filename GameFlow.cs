@@ -21,10 +21,13 @@ public static class GameFlow
     /// <summary>Вызывается при загрузке каждой сцены: сбрасываем паузу и ввод.</summary>
     public static void OnSceneLoaded()
     {
+        HitStop.Cancel();               // hit stop не должен пережить смену сцены
+        CameraShake.Reset();
         IsPaused = false;
         Time.timeScale = 1f;
         TouchInput.Reset();
         GameAudio.SetPaused(false);
+        Juice.Apply();                  // эффекты вкл/выкл, пост-обработка сцены, счётчик FPS
     }
 
     public static void Click() { GameAudio.PlayUI("click", 0.7f); }

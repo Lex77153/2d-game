@@ -21,6 +21,8 @@ public static class MenuScreens
     static TextMeshProUGUI masterValue;
     static TextMeshProUGUI musicValue;
     static TextMeshProUGUI sfxValue;
+    static Button effectsButton;
+    static Button fpsButton;
 
     // какой ползунок громкости меняет ряд настроек
     const int VolMaster = 0, VolMusic = 1, VolSfx = 2;
@@ -34,6 +36,8 @@ public static class MenuScreens
         masterValue = null;
         musicValue = null;
         sfxValue = null;
+        effectsButton = null;
+        fpsButton = null;
     }
 
     // ================================================================ главное меню
@@ -170,14 +174,40 @@ public static class MenuScreens
         settingsRoot = rootGo;
 
         RectTransform window = CreateWindow(safe, new Vector2(1100f, 940f));
-        Label(window, "Title", "SETTINGS", 104f, UIKit.Gold, new Vector2(0f, 372f), new Vector2(900f, 120f), TextAlignmentOptions.Center);
+        Label(window, "Title", "SETTINGS", 96f, UIKit.Gold, new Vector2(0f, 395f), new Vector2(900f, 110f), TextAlignmentOptions.Center);
 
-        BuildVolumeRow(window, "MASTER", 235f, VolMaster);
-        BuildVolumeRow(window, "MUSIC", 80f, VolMusic);
-        BuildVolumeRow(window, "SOUND", -75f, VolSfx);
+        BuildVolumeRow(window, "MASTER", 285f, VolMaster);
+        BuildVolumeRow(window, "MUSIC", 175f, VolMusic);
+        BuildVolumeRow(window, "SOUND", 65f, VolSfx);
 
-        MakeButton(window, "ResetButton", "RESET PROGRESS", "btn_dark", "btn_dark_down", true, new Vector2(0f, -225f), new Vector2(760f, 140f), 64f, ShowConfirmReset);
-        MakeButton(window, "BackButton", "BACK", "btn_orange", "btn_orange_down", true, new Vector2(0f, -380f), new Vector2(520f, 120f), 72f, CloseSettings);
+        // переключатели: EFFECTS - все эффекты Assignment 13 разом (для видео "до / после"), SHOW FPS - счётчик кадров
+        effectsButton = MakeButton(window, "EffectsButton", EffectsLabel(), "btn_dark", "btn_dark_down", true, new Vector2(-270f, -55f), new Vector2(500f, 110f), 52f, ToggleEffects);
+        fpsButton = MakeButton(window, "FpsButton", FpsLabel(), "btn_dark", "btn_dark_down", true, new Vector2(270f, -55f), new Vector2(500f, 110f), 52f, ToggleFps);
+
+        MakeButton(window, "ResetButton", "RESET PROGRESS", "btn_dark", "btn_dark_down", true, new Vector2(0f, -210f), new Vector2(760f, 120f), 58f, ShowConfirmReset);
+        MakeButton(window, "BackButton", "BACK", "btn_orange", "btn_orange_down", true, new Vector2(0f, -360f), new Vector2(520f, 110f), 66f, CloseSettings);
+    }
+
+    static string EffectsLabel() { return "EFFECTS: " + (Juice.Enabled ? "ON" : "OFF"); }
+    static string FpsLabel() { return "SHOW FPS: " + (Juice.ShowFps ? "ON" : "OFF"); }
+
+    static void SetButtonText(Button b, string text)
+    {
+        if (b == null) return;
+        TextMeshProUGUI label = b.GetComponentInChildren<TextMeshProUGUI>();
+        if (label != null) label.text = text;
+    }
+
+    static void ToggleEffects()
+    {
+        Juice.SetEnabled(!Juice.Enabled);    // пишет save.json, включает/выключает частицы, тряску, hit stop, вспышку и пост-обработку
+        SetButtonText(effectsButton, EffectsLabel());
+    }
+
+    static void ToggleFps()
+    {
+        Juice.SetShowFps(!Juice.ShowFps);
+        SetButtonText(fpsButton, FpsLabel());
     }
 
     static void BuildVolumeRow(RectTransform window, string title, float y, int which)

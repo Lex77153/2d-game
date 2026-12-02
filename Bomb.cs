@@ -66,6 +66,8 @@ public class Bomb : MonoBehaviour
         if (hasExploded) return;
         hasExploded = true;
         GameAudio.Play(explosionSound, "explosion-of-a-failed-experiment", 1f);
+        Fx.Explosion(transform.position);   // Juice: искры, дым и ударная волна
+        CameraShake.Add(0.45f);
 
         Collider2D hitPlayer = Physics2D.OverlapCircle(transform.position, explosionRadius, playerLayer);
         if (hitPlayer != null)

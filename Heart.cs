@@ -62,6 +62,7 @@ public class Heart : MonoBehaviour
                 isCollected = true;
                 player.Heal(healAmount);
                 GameAudio.Play(healSound, "freesound_community-healpop-46004", soundVolume);
+                Fx.Heal(player.transform);                  // Juice: зелёная аура лечения вокруг игрока
 
                 Destroy(gameObject);
             }
