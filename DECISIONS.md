@@ -41,27 +41,26 @@ Week 12 — Sound Pass
 2026-11-25 Repeated hits would sound robotic, so I used 3 hit clips (never the same twice) and pitch 0.92–1.08. `AudioSource.pitch` is shared by everything playing on that source, so varied sounds go through a pool of 4 sources. Music was converted MP3 -> OGG because MP3 adds ~50 ms of silence at the loop point.
 2026-11-25 The boss fireball attack never reached me: fireballs died on any solid collider, and the ledges from LevelData sit exactly at shooting height. I changed boss fireballs to fly through ledges and disappear only at the arena floor and edges.
 
-Script map 
-
-Enemy.cs  (base class + type 1 PATROLLER, Fighter sprites)
- |  shared: health, drops, death, TakeDamage (interrupts wind-up), CanSeePlayer() = distance + angle + Raycast,
- |          BeginTelegraph()/EndTelegraph() (red blink, "!", sound), ShowLine(), OnScreen(), serialized tuning
- |  Patrol --sees player--> Chase --in reach + cooldown ready + on screen--> WindUp (0.5 s) --> Strike --> Recover --> Chase
- |                                   \--lost player > loseSightTime--> Patrol
- +-- EnemyShooter.cs  (type 2 SHINOBI)   Think() override
- |     Patrol -> Reload -> Aim (0.6 s, red line, locks last 0.2 s) -> Fire -> Reload ;  Retreat if player too close
- |     Fire calls BossFireball.SpawnShuriken()  (projectile script shared with the boss)
- +-- EnemyCharger.cs  (type 3 CHARGER, boar)   Think() override
-       Patrol -> WindUp (0.7 s, red lane) -> Charge -> Stunned (wall / cliff) or Recover (tired) -> Patrol
-
-PlayerController --TakeDamage(1)--> Enemy          Enemy --TakeDamage()--> PlayerController
-Enemy.enemiesRemaining --> PortalTransition (locks portal) and HudController ("ENEMIES LEFT")
-Enemy.IsEnemyLevel(scene) --> Level1 and Level3 lock the portal until all enemies are dead
+Week 13 — Juice Pass
+2026-11-30 The left stick bug was a pivot problem: `MoveStick` has its pivot in the bottom-left corner and `ScreenPointToLocalPointInRectangle` measures from the pivot, so the "zero" was the corner of the square and going left only worked by dragging past its edge. I rewrote `TouchStick` as a floating stick (zero = where the finger lands, touch zone = left half of the screen), with a hysteresis dead zone and a check for lost touch releases.
+2026-11-30 The jerky movement had a second cause: the player's Rigidbody2D had interpolation off (physics 50 Hz, screen 60 FPS). I switched it to Interpolate and made the camera smoothing frame-rate independent.
+2026-11-30 Hit stop freezes `Time.timeScale`, so it must always come back: it uses real time, restores on scene load / disable / effects off, and never unpauses a paused game. Bloom starts at threshold 0.95 / intensity 0.35 so it does not wash out enemies and attacks; I will tune these on the phone, and the EFFECTS switch gives the before / after video.
 
 
-Where everything is
+# Week 14-15 Adds and PRIVACY POLICY
 
-- Scripts: Assets/Scripting/Enemy.cs, EnemyShooter.cs, EnemyCharger.cs, BossFireball.cs (shuriken and ets.).
-- Prefabs: Assets/Gameplay/Enemy/Enemy.prefab, EnemyShinobi.prefab, EnemyCharger.prefab 
-- Sprites loaded at runtime: Assets/Resources/Shinobi, Assets/Resources/Charger.
-- Level 3: Assets/Scenes/Level3.unity 
+## Who wrote what
+
+**All new code for this assignment was written by an AI agent (Claude, Anthropic) at my request on 2026-12-06.**
+The agent wrote only code, scripts and text: C# scripts, editor build tools, the store graphics script, the privacy policy page, store texts, README and SCRIPT_MAP.
+It did not open Unity, compile, build, test on a phone, record proofs or make commits — that is my part, and my own lines are below.
+
+## Log
+
+2026-12-06  Asked the agent (Claude) to write the code for Assignment 14-15 on my game: AdMob test ads, signed AAB + pooling, kz/ru/en + store page. It had no Unity, so I am the one who compiles, tests and fixes.
+2026-12-06  I asked for a settings menu inside the game, not only in the main menu. Agent added SETTINGS to the pause window (same window as the main menu: volume, language, effects, pooling).
+2026-12-06  I checked that language switching (ҚАЗАҚША / РУССКИЙ / ENGLISH) must also work mid-level. Agent made HUD, boss HP bar and hint signs re-translate at once.
+2026-12-07  I found a bug on Level 2: after a few explosions bombs fell INVISIBLE and the level could not be won. Cause (agent's pooling code): bomb returned to the pool on the last smoke frame, Animator re-bound it as default sprite. Fix: restore sprite on disable, Rebind in OnEnable.
+2026-12-07  Ads were only SIMULATED. I asked for real Google ads: Google Mobile Ads 11.7.0 added via Packages/manifest.json (OpenUPM), callbacks moved to MobileAdsEventExecutor, min API 24. Test banner "320x50 test ad" now shows in my menu.
+2026-12-09  Privacy button showed "SET THE PRIVACY POLICY URL". I filled my name/e-mail in the policy, created a public repo and turned on GitHub Pages.
+2026-12-09  Pages showed only the README, not my HTML: no index.html. I renamed main.html → index.html, fixed the 404 (Pages source / rebuild) and put the URL into ReleaseConfig.PrivacyPolicyUrl.

@@ -659,7 +659,10 @@ PlayerSettings:
   webWasm2023: 0
   webEnableSubmoduleStrippingCompatibility: 0
   webProgressiveAssetLoading: 0
-  scriptingDefineSymbols: {}
+  scriptingDefineSymbols:
+    Android: GOOGLE_MOBILE_ADS
+    Standalone: GOOGLE_MOBILE_ADS
+    iPhone: GOOGLE_MOBILE_ADS
   additionalCompilerArguments: {}
   platformArchitecture: {}
   scriptingBackend:
